@@ -21,7 +21,7 @@
 | MLIP relaxation & melt-quench MD | `pip install "amorphgen[mace]"` or `pip install "amorphgen[chgnet]"` |
 | MACE + CHGNet | `pip install "amorphgen[all]"` |
 | batched GPU relaxation and MD of ensembles (`--engine torchsim`) | `pip install "amorphgen[mace,torchsim]"` (Python 3.12+, and a C/C++ compiler) |
-| faster MACE on a GPU (`--accelerator`) | `pip install "amorphgen[symmetrix-xl]"` (Linux x86-64) plus a Symmetrix-XL GPU backend package |
+| faster MACE on a GPU (`--accelerator`) | `pip install "amorphgen[symmetrix-xl]"` (Linux x86-64) plus a Symmetrix-XL GPU backend package, or `pip install "amorphgen[mace]"` plus TurboMACE from GitHub |
 | faster random generation | add `numba`, e.g. `pip install "amorphgen[numba]"` |
 | a published ACE potential (pacemaker `.yaml` / `.yace`) | `pip install "amorphgen[ace]"` (wheels: Linux x86_64, Python 3.10-3.13) |
 | a LAMMPS pair style (Tersoff, SW, EAM, SNAP, ...) | `pip install "amorphgen[lammps]"` |
@@ -68,6 +68,9 @@ pip install "amorphgen[lammps]"
 
 # Symmetrix-XL accelerator for MACE (Linux x86-64; add the GPU backend for your card)
 pip install "amorphgen[symmetrix-xl]"
+
+# TurboMACE accelerator for MACE (not on PyPI; builds its C++ engine, CUDA when nvcc is found)
+pip install "amorphgen[mace]" "git+https://github.com/SMTG-Bham/TurboMACE.git"
 
 # Numba: compiles the random-placement loop (optional, same structures)
 pip install "amorphgen[numba]"
@@ -188,6 +191,19 @@ symmetrix backend show                             # must name the GPU backend
 
 Without a matching GPU backend Symmetrix-XL runs on the CPU without an error.
 The extra is not part of `[all]`.
+
+### The TurboMACE accelerator
+
+[TurboMACE](https://github.com/SMTG-Bham/TurboMACE) is the other engine for
+`--accelerator` (`--accelerator turbomace`, see {doc}`../guides/accelerator`).
+It is not on PyPI, so there is no extra: install it from GitHub next to MACE,
+which needs exporting the models. Its build compiles a C++ engine, with the
+CUDA backend when `nvcc` is on the path:
+
+```bash
+pip install "amorphgen[mace]" "git+https://github.com/SMTG-Bham/TurboMACE.git"
+turbomace doctor                                   # lists the backends built
+```
 
 ### Numba (optional)
 

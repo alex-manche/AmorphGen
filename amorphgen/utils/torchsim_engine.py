@@ -71,7 +71,8 @@ def build_model(model: str, device: str = "auto", model_path: str | None = None,
     """Build a torch-sim ModelInterface for an AmorphGen model name.
 
     With an ``accelerator`` (see :mod:`amorphgen.utils.accelerator`) a MACE
-    model is evaluated by Symmetrix-XL in joined calls instead of by PyTorch.
+    model is evaluated by Symmetrix-XL in joined calls, or by TurboMACE's
+    torch-sim model, instead of by PyTorch.
     """
     check_model(model, model_path)
     if model_path is not None and not os.path.isfile(model_path):
@@ -410,8 +411,8 @@ def batch_relax(atoms_list, model, fmax: float = 0.01, max_steps: int = 1000,
     if not atoms_list:
         return []
     guard = _TorchSafetyBridge(atoms_list, safety, "torch-sim relaxation")
-    # A Symmetrix-XL model names its own batch size: probing PyTorch's GPU
-    # memory says nothing about what Symmetrix needs.
+    # A Symmetrix-XL or TurboMACE model names its own batch size: probing
+    # PyTorch's GPU memory says nothing about what those engines need.
     fixed_batch = getattr(model, "amorphgen_batch", None)
     fixed_atoms = getattr(model, "amorphgen_batch_atoms", None)
     model = guard.wrap_model(wrap_torch_model(model, repulsive_core))
@@ -544,7 +545,7 @@ def estimate_batch_size(model, atoms_list, fraction: float = 0.5, md: bool = Fal
         return fallback
     if getattr(model, "amorphgen_batch", None):
         log(f"[torch-sim] chunks of {model.amorphgen_batch} structures "
-            f"(accelerator batch setting; no memory probe for Symmetrix)")
+            f"(accelerator batch setting; no memory probe for Symmetrix-XL or TurboMACE)")
         return int(model.amorphgen_batch)
     big = max(atoms_list, key=len)
     guard = _TorchSafetyBridge([big], safety, "torch-sim memory probe")

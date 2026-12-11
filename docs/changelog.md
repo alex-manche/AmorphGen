@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- `--accelerator turbomace` (YAML: `accelerator.engine: turbomace`) evaluates
+  MACE models with TurboMACE (SMTG-Bham/TurboMACE), on the ASE engine and as
+  TurboMACE's own torch-sim model under `--engine torchsim`:
+  - the model is exported once to a `.tmace` file in the model store, in a
+    folder named by the TurboMACE version and a hash of its exporter, and
+    checked against MACE like a Symmetrix-XL model;
+  - options `radial`, `skin`, `num_threads` and `metal`;
+  - `auto` uses it when Symmetrix-XL is not installed;
+  - the provenance record reads TurboMACE's precision as the dtype.
+
 ### Changed
 
 - Releases go to PyPI from GitHub Actions (`publish.yml`) with Trusted

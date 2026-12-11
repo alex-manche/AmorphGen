@@ -139,7 +139,7 @@ def test_another_symmetrix_backend_gets_its_own_check(stored_model, monkeypatch)
 
 def test_another_symmetrix_package_version_gets_its_own_check(stored_model, monkeypatch):
     assert _check(stored_model, 0.0, device="cuda")["passed"]
-    monkeypatch.setattr(acc, "_runtime", lambda device: {
+    monkeypatch.setattr(acc, "_runtime", lambda device, flavour="symmetrix-xl": {
         "device": device, "backend": None, "packages": {"symmetrix-xl-cuda12": "0.3.0"}})
     with pytest.raises(AcceleratorError, match="differs from MACE"):
         _check(stored_model, 0.01, device="cuda")

@@ -367,16 +367,17 @@ def _add_arguments(p):
                         help="Element of each LAMMPS type in order, e.g. 'Si,O'. "
                              "Needed when no '* * file El ...' pair_coeff line names them.")
     g_calc.add_argument("--accelerator", default=None,
-                        choices=["none", "auto", "symmetrix-xl"],
-                        help="Run the MACE model through Symmetrix-XL: the model is "
-                             "converted once into the model store "
+                        choices=["none", "auto", "symmetrix-xl", "turbomace"],
+                        help="Run the MACE model through Symmetrix-XL or TurboMACE: "
+                             "the model is converted once into the model store "
                              "(~/.amorphgen/models or $AMORPHGEN_MODEL_STORE) and "
-                             "checked against MACE. 'auto' uses it when it is "
-                             "installed, else plain MACE.")
+                             "checked against MACE. 'auto' uses Symmetrix-XL, else "
+                             "TurboMACE, when installed, else plain MACE.")
     g_calc.add_argument("--accelerator-option", action="append", default=None,
                         metavar="KEY=VALUE",
-                        help="Option for the accelerator, e.g. metal=true or "
-                             "execution_profile=speed; repeat for several.")
+                        help="Option for the accelerator, e.g. metal=true, "
+                             "execution_profile=speed (Symmetrix-XL) or radial=exact "
+                             "(TurboMACE); repeat for several.")
     g_calc.add_argument("-d", "--device", default="auto",
                         choices=["auto", "cuda", "cpu", "mps"],
                         help="Device.")
