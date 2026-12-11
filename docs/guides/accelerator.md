@@ -1,10 +1,14 @@
-# Accelerating MACE with Symmetrix-XL
+# Accelerating MACE with Symmetrix-XL or TurboMACE
 
 `--accelerator` evaluates a MACE model with
 [Symmetrix-XL](https://pypi.org/project/symmetrix-xl/) instead of PyTorch. The
 model is the same, so the structures are the same; only the evaluation is
 faster. On an NVIDIA A100 a force call is about 10-25 times faster than
 `mace-torch`, and the forces agree with MACE to a few thousandths of a meV/Å.
+
+`--accelerator turbomace` evaluates it with
+[TurboMACE](https://github.com/SMTG-Bham/TurboMACE), a standalone C++/CUDA
+engine, the same way (see [TurboMACE](#turbomace) below).
 
 It is optional. Without the package, and with the default `--accelerator none`,
 nothing changes.
@@ -46,8 +50,9 @@ amorphgen --hybrid-ensemble --input-dir random_structures/random_opt/ \
 | Value | Behaviour |
 |---|---|
 | `none` | Plain MACE (the default). |
-| `auto` | Use Symmetrix-XL when it is installed and the model is MACE; otherwise run unchanged. One script then works with and without the package. |
+| `auto` | Use Symmetrix-XL when it is installed and the model is MACE, else TurboMACE when it is installed; otherwise run unchanged. One script then works with and without the packages. |
 | `symmetrix-xl` | Require it. The run is refused before any work if it cannot be used: package not installed, or a model that is not MACE. |
+| `turbomace` | Require TurboMACE, in the same way. |
 
 In YAML:
 
@@ -122,20 +127,60 @@ warning at start.
 Long-range, field-coupled and dispersion-corrected models are evaluated one
 structure per call.
 
+## TurboMACE
+
+[TurboMACE](https://github.com/SMTG-Bham/TurboMACE) runs the same mace-torch
+model in its own C++ engine, on the CPU, on NVIDIA GPUs and on Apple GPUs. It
+is not on PyPI; install it from GitHub, which builds the engine (with CUDA when
+`nvcc` is found):
+
+```bash
+pip install "git+https://github.com/SMTG-Bham/TurboMACE.git"
+```
+
+```bash
+amorphgen POSCAR --model mace-mpa-0 --accelerator turbomace -o run/
+amorphgen POSCAR --model mace-mpa-0 --accelerator turbomace --engine torchsim -o run/
+```
+
+- The model is exported once with mace-torch to a `.tmace` file in the model
+  store, under `turbomace-<version>-x<exporter hash>/`. The export of
+  MACE-MPA-0 takes about 5 minutes on four CPU cores. TurboMACE does not
+  change its version between commits, so the folder also carries a hash of its
+  exporter's source: a changed exporter exports the model again and checks it
+  against MACE again.
+- The check against MACE, the store and the refusals are those described
+  above. The dtype sets the precision (`float64` or `float32`).
+- Options (`--accelerator-option key=value`): `radial` (`spline`, the default,
+  or `exact` for the radial network itself), `skin` (neighbour-list skin in Å,
+  or `auto`), `num_threads` (CPU threads) and `metal` (Apple GPU, `float32`
+  only).
+- Under `--engine torchsim` the batch is evaluated by TurboMACE's own torch-sim
+  model, in chunks of 32 structures (no PyTorch memory probe), or fewer with
+  `batch_max_atoms`.
+- `spline_points`, `SYMMETRIX_JIT_CACHE` and `SYMMETRIX_BACKEND` are for
+  Symmetrix-XL only. TurboMACE keeps its compiled CUDA kernels in
+  `$TM_KERNEL_CACHE` (default `~/.cache/turbomace/kernels`); point it at
+  writable storage where the home directory is small or full.
+
+Measured on an NVIDIA A100 (80 GB), MACE-MPA-0 on a 225-atom oxide: one force
+call takes 2.1 ms with TurboMACE against 63 ms with mace-torch in float64, with
+energies within 5e-10 eV/atom and forces within 5e-7 eV/Å.
+
 ## Settings
 
 All keys of the YAML `accelerator` block:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `engine` | `none` | `none`, `auto` or `symmetrix-xl`. |
+| `engine` | `none` | `none`, `auto`, `symmetrix-xl` or `turbomace`. |
 | `elements` | from the run | Elements for the check against MACE. |
 | `tolerance` | `1.0` | Largest accepted force difference from MACE, in meV/Å. |
 | `validate` | `true` | Run the check against MACE. |
-| `spline_points` | `1024` | Radial spline resolution of the converted model. |
+| `spline_points` | `1024` | Radial spline resolution of the converted model (Symmetrix-XL). |
 | `convert` | `true` | Convert a model that is not in the store; `false` refuses instead. |
 | `store` | see above | Folder of the model store. |
-| `options` | `{}` | Options passed to Symmetrix-XL (`--accelerator-option key=value`). |
+| `options` | `{}` | Options passed to the accelerator (`--accelerator-option key=value`). |
 | `batch_max_atoms` | none | Upper bound on the atoms in one joined call (torch-sim). |
 | `batch_skin` | `0.5` | Skin of the kept neighbour lists in Å (torch-sim). |
 
@@ -146,6 +191,7 @@ Environment variables:
 | `AMORPHGEN_MODEL_STORE` | Folder of the model store. Point it at shared storage so a group converts each model once. |
 | `SYMMETRIX_JIT_CACHE` | Where Symmetrix-XL keeps its compiled kernels. |
 | `SYMMETRIX_BACKEND` | Selects the Symmetrix-XL backend when several are installed. |
+| `TM_KERNEL_CACHE` | Where TurboMACE keeps its compiled CUDA kernels. |
 
 The accelerator used, its version and the converted model file are written to
 the run's provenance record.
@@ -182,5 +228,8 @@ each), wall time for the whole set:
 - NPT under the torch-sim engine has not been tested with the accelerator.
 - The original Symmetrix package (`wcwitt/symmetrix`) is not supported. It
   uses the same import name, so it cannot be installed next to Symmetrix-XL.
+- TurboMACE: tested with MACE-MPA-0 and fine-tuned MACE models on A100 cards
+  and on the CPU. The torch-sim route has not been timed against Symmetrix-XL's
+  joined calls.
 
 See {doc}`hpc` for cluster settings.

@@ -60,6 +60,10 @@ def _settings(calc, models):
             except Exception:
                 pass
         dtype = dtype or _text(_attribute(model, "dtype"))
+        # TurboMACE engines name their precision fp64 / fp32.
+        precision = _text(_attribute(model, "precision"))
+        if dtype is None and precision in ("fp64", "fp32"):
+            dtype = "float" + precision[2:]
         device = device or _text(_attribute(model, "device"))
         if dtype is not None and device is not None:
             break

@@ -256,7 +256,7 @@ _BLOCK_SCHEMA = {
         "recursive": bool,
         "fast_nl": bool,
     },
-    # --accelerator: run MACE through Symmetrix (amorphgen.utils.accelerator).
+    # --accelerator: run MACE through Symmetrix-XL or TurboMACE (amorphgen.utils.accelerator).
     "accelerator": {
         "engine": str,
         "spline_points": int,
